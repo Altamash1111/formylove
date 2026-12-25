@@ -39,20 +39,7 @@ $('#bm').onclick=()=>{$('#letter p').innerHTML=LETTER.split(/(\s+)/).map((w,i)=>
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('aside,section').classList.remove('on'));
 let A,loop,k=0;$('#mu').onclick=e=>{if(loop){clearInterval(loop);loop=0;e.target.textContent='Music';return}A=A||new AudioContext();A.resume();e.target.textContent='Pause music';
  loop=setInterval(()=>{const ch=[[220,277,330,440],[185,220,277,370],[147,185,220,294],[165,208,247,330]][(k>>3)%4],o=A.createOscillator(),a=A.createGain(),t=A.currentTime;o.frequency.value=ch[[0,1,2,3,2,1,2,1][k++%8]]*2;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.06,t+.06);a.gain.exponentialRampToValueAtTime(.001,t+2.4);o.connect(a).connect(A.destination);o.start();o.stop(t+2.5)},500)};
-/* intro */
-let timers=[],anim;const intro=$('#intro'),say=t=>{const e=$('#say');e.style.opacity=0;timers.push(setTimeout(()=>{e.innerHTML=t;e.style.opacity=1},500))};
-const stop=()=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(anim);$('#drift').innerHTML=''};
-function end(){stop();intro.classList.add('off');try{sessionStorage.setItem('rida','1')}catch(e){}}
-function play(){stop();intro.classList.remove('off');fg.clearRect(0,0,fx.width,fx.height);fit();say('Some feelings are too beautiful<br>for just one language…');
- timers.push(setTimeout(()=>{say('');for(let i=0;i<22;i++){const s=document.createElement('span');s.textContent=L[i*7%60][1];s.style.cssText=`left:${5+Math.random()*65}%;top:${8+Math.random()*80}%;font-size:${18+Math.random()*24}px;animation-delay:${i*.12}s`;$('#drift').append(s)}},3600));
- timers.push(setTimeout(function wait(){ready?gather():(say(`Gathering the words… ${done*100|0}%`),timers.push(setTimeout(wait,900)))},7000))}
-function gather(){say('');const P=[];for(let i=0;i<700;i++){const w=words[Math.random()*words.length|0],c=document.createElement('canvas');c.width=90;c.height=24;const g=c.getContext('2d');g.font='600 17px '+F;g.fillStyle=w.c;g.fillText(L[w.i][1],0,18,90);P.push({c,x:Math.random()*W,y:Math.random()*H,tx:v.x+w.x*v.s,ty:v.y+w.y*v.s,d:Math.random()*.3})}
- const t0=performance.now();(function f(now){const t=(now-t0)/4200;fg.setTransform(DPR,0,0,DPR,0,0);fg.clearRect(0,0,W,H);
-  for(const p of P){let e=Math.min(1,Math.max(0,(t-p.d)/.65));e=e*e*(3-2*e);const z=1-e*.7;fg.drawImage(p.c,p.x+(p.tx-p.x)*e,p.y+(p.ty-p.y)*e,90*z,24*z)}
-  if(t<1.1)anim=requestAnimationFrame(f);else{say('Sixty languages. One love.<br>For Rida Ji, in every language.');timers.push(setTimeout(end,4500))}})(t0)}
 function size(){W=innerWidth;H=innerHeight;for(const c of[sharp,fx]){c.width=W*DPR;c.height=H*DPR}fit()}
 addEventListener('resize',size);size();
-$('#skip').onclick=end;$('#replay').onclick=play;$('#reset').onclick=()=>{sel=null;lang=-1;$('#info').classList.remove('on');fit()};
+$('#reset').onclick=()=>{sel=null;lang=-1;$('#info').classList.remove('on');fit()};
 build().then(refine).catch(()=>{$('#say').textContent='The photo could not load. Please refresh the page.'});
-let seen;try{seen=sessionStorage.getItem('rida')}catch(e){}
-seen?intro.classList.add('off'):play();
