@@ -28,3 +28,6 @@
 #say strong{font-size:clamp(34px,8vw,110px)}
 #say h2{font-size:clamp(30px,5.4vw,70px)}
 @media(min-width:901px){#intro.done::after{display:none}#intro.done #say{justify-content:center;align-items:flex-start;text-align:left;right:auto;width:36vw;padding:0 0 0 5vw}}
+#fx{opacity:var(--pieces,1)}
+#intro.off,#intro.off *{visibility:hidden!important;pointer-events:none!important}
+#intro.off{transition:opacity .6s,visibility .6s}

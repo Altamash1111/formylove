@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),world=$('#world'),sharp=$('#sharp'),sg=sharp.getContext('2d'),fx=$('#fx'),fg=fx.getContext('2d');
+const $=s=>document.querySelector(s),world=$('#world'),sharp=$('#sharp'),sg=sharp.getContext('2d'),fx=$('#fx');
 const F='"Noto Sans",system-ui,sans-serif',R=1.5,DPR=Math.min(devicePixelRatio||1,2);
 let W,H,IW,IH,words=[],ready=false,done=0,v={s:1,x:0,y:0},sel=null,lang=-1,idle,job=0;
 function draw(g,w,back){const p=L[w.i][1];g.font='600 20px '+F;const m=w.m||(w.m=g.measureText(p).width);
@@ -23,15 +23,18 @@ function refine(){const id=++job;sg.setTransform(1,0,0,1,0,0);sg.clearRect(0,0,s
  const zoomed=v.s*DPR>R*1.2,q=words.filter(w=>(lang>=0?w.i==lang:zoomed)&&w.x*v.s+v.x<W&&(w.x+w.w)*v.s+v.x>0&&w.y*v.s+v.y<H&&(w.y+w.h)*v.s+v.y>0);
  let i=0;(function step(){if(id!=job)return;const t=performance.now();while(i<q.length&&performance.now()-t<8)draw(sg,q[i++],true);
   if(i<q.length)return requestAnimationFrame(step);if(sel){sg.strokeStyle='#ffe0a0';sg.lineWidth=2/v.s;sg.shadowColor='#ffd580';sg.shadowBlur=20;sg.strokeRect(sel.x,sel.y,sel.w,sel.h);sg.shadowBlur=0}})()}
-function zoom(k,x,y){const s=Math.min(28,Math.max(.2,v.s*k));k=s/v.s;v.x=x-(x-v.x)*k;v.y=y-(y-v.y)*k;v.s=s;move()}
+function zoom(k,x,y){$('#info').classList.remove('on');const s=Math.min(28,Math.max(.2,v.s*k));k=s/v.s;v.x=x-(x-v.x)*k;v.y=y-(y-v.y)*k;v.s=s;move()}
 const P=new Map(),st=$('#stage');let moved=0,last=0;
-st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);if(!P.size)moved=0;P.set(e.pointerId,e)};
+let down=null;
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);if(!P.size){moved=0;down={x:e.clientX,y:e.clientY}}else down=null;P.set(e.pointerId,e)};
 st.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;const q=[...P.values()].find(a=>a.pointerId!=e.pointerId),dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;moved+=Math.abs(dx)+Math.abs(dy);
- if(q){moved=99;v.x+=dx/2;v.y+=dy/2;const a=Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY),b=Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY);zoom(b/(a||1),(e.clientX+q.clientX)/2,(e.clientY+q.clientY)/2)}else{v.x+=dx;v.y+=dy;move()}P.set(e.pointerId,e)};
-st.onpointerup=st.onpointercancel=e=>{P.delete(e.pointerId);if(moved>10||e.type!='pointerup')return;const x=(e.clientX-v.x)/v.s,y=(e.clientY-v.y)/v.s,now=Date.now();
- if(now-last<300)zoom(3,e.clientX,e.clientY);last=now;sel=words.find(w=>x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h)||null;if(sel)show(sel.i);else $('#info').classList.remove('on');move()};
+ if(q){moved=99;v.x+=dx/2;v.y+=dy/2;const a=Math.hypot(o.clientX-q.clientX,o.clientY-q.clientY),b=Math.hypot(e.clientX-q.clientX,e.clientY-q.clientY);zoom(b/(a||1),(e.clientX+q.clientX)/2,(e.clientY+q.clientY)/2)}else if(moved>14){$('#info').classList.remove('on');v.x+=dx;v.y+=dy;move()}P.set(e.pointerId,e)};
+st.onpointerup=st.onpointercancel=e=>{P.delete(e.pointerId);const tap=down&&e.type=='pointerup'&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<14;if(!P.size)down=null;if(!tap)return;
+ const x=(e.clientX-v.x)/v.s,y=(e.clientY-v.y)/v.s,now=Date.now();if(now-last<300){zoom(3,e.clientX,e.clientY);last=0;$('#info').classList.remove('on');return}last=now;
+ sel=null;for(let i=words.length-1;i>=0;i--){const w=words[i];if(x>=0&&y>=0&&x<IW&&y<IH&&x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h){sel=w;break}}
+ lang=-1;if(sel)show(sel.i,e.clientX,e.clientY);else $('#info').classList.remove('on');refine()};
 st.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016),e.clientX,e.clientY)},{passive:false});
-function show(i){const[n,p,r,note]=L[i],a=$('#info');a.innerHTML=`${n}<b dir="auto">${p}</b>${r?`<i>${r}</i><br>`:''}Meaning: I love you.${note?`<br>${note}`:''}<br><button>Close</button>`;a.classList.add('on');a.querySelector('button').onclick=()=>{a.classList.remove('on');sel=null;lang=-1;refine()}}
+function show(i,x,y){const[n,p,r,note]=L[i],a=$('#info');a.innerHTML=`${n}<b dir="auto">${p}</b>${r?`<i>${r}</i><br>`:''}Meaning: I love you.${note?`<br>${note}`:''}<br><button>Close</button>`;a.classList.add('on');a.style.cssText='';if(x!=null){const h=a.offsetHeight,wd=a.offsetWidth;a.style.cssText=`right:auto;bottom:auto;left:${Math.max(12,Math.min(W-wd-12,x-wd/2))}px;top:${y-h-26>10?y-h-26:Math.min(H-h-10,y+26)}px`}a.querySelector('button').onclick=()=>{a.classList.remove('on');sel=null;lang=-1;refine()}}
 function list(q=''){$('#list ul').innerHTML=L.map((l,i)=>(l[0]+l[1]).toLowerCase().includes(q.toLowerCase())?`<li tabindex="0" data-i="${i}">${l[0]}<bdi>${l[1]}</bdi></li>`:'').join('')||'<li>No match. Try another name.</li>'}
 $('#bl').onclick=()=>{list();$('#list').classList.add('on')};$('#q').oninput=e=>list(e.target.value);
 $('#list ul').onclick=$('#list ul').onkeydown=e=>{const li=e.target.closest('[data-i]');if(!li||e.key&&e.key!='Enter')return;lang=+li.dataset.i;sel=null;show(lang);$('#list').classList.remove('on');fit()};
